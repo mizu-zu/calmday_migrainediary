@@ -1,0 +1,33 @@
+{
+  "name": "migraine-diary",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.14 <23"
+  },
+  "scripts": {
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json,html}\" \"tests/**/*.{ts,mjs}\" *.json *.ts *.mjs *.md *.yaml",
+    "test:e2e": "playwright test",
+    "test:http": "node tests/api-smoke.mjs",
+    "dev": "concurrently -k \"npm run dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint apps tests playwright.config.ts --max-warnings 0",
+    "test": "npm run test -w apps/api",
+    "db:generate": "npm run db:generate -w apps/api",
+    "db:migrate": "npm run db:migrate -w apps/api",
+    "db:seed": "npm run db:seed -w apps/api"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "concurrently": "9.1.2",
+    "eslint": "9.39.5",
+    "prettier": "3.8.1",
+    "typescript": "5.7.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

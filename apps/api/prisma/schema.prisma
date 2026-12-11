@@ -1,0 +1,131 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+model User {
+ id String @id @default(uuid())
+ email String @unique
+ password String
+ timezone String
+ createdAt DateTime @default(now()) @db.Timestamptz
+ sessions Session[]
+ attacks Attack[]
+ medications Medication[]
+ schedules Schedule[]
+ notifications Notification[]
+}
+model Session {
+ id String @id
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ expiresAt DateTime @db.Timestamptz
+ @@index([expiresAt])
+}
+model Attack {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ startedAt DateTime @db.Timestamptz
+ intensity Int
+ location String @default("")
+ painType String @default("")
+ aura Boolean @default(false)
+ auraTypes String[]
+ auraMinutes Int?
+ triggers String[]
+ menstruation String?
+ notes String @default("")
+ intakes Intake[]
+ @@index([userId,startedAt])
+}
+model Medication {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ name String
+ category String
+ packs Pack[]
+ intakes Intake[]
+ schedules Schedule[]
+ @@index([userId])
+}
+model Pack {
+ id String @id @default(uuid())
+ medicationId String
+ medication Medication @relation(fields:[medicationId],references:[id])
+ purchasedOn String
+ quantity Int
+ remaining Int
+ lowNotified Boolean @default(false)
+ allocations Allocation[]
+ @@index([medicationId,purchasedOn])
+}
+model Intake {
+ id String @id @default(uuid())
+ medicationId String
+ medication Medication @relation(fields:[medicationId],references:[id])
+ attackId String?
+ attack Attack? @relation(fields:[attackId],references:[id])
+ takenAt DateTime @db.Timestamptz
+ quantity Int
+ untracked Int
+ allocations Allocation[]
+ occurrence Occurrence?
+ @@index([medicationId,takenAt])
+}
+model Allocation {
+ id String @id @default(uuid())
+ intakeId String
+ intake Intake @relation(fields:[intakeId],references:[id],onDelete:Cascade)
+ packId String
+ pack Pack @relation(fields:[packId],references:[id])
+ quantity Int
+ @@unique([intakeId,packId])
+}
+model Schedule {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ medicationId String
+ medication Medication @relation(fields:[medicationId],references:[id])
+ quantity Int
+ intervalDays Int
+ localTime String
+ timezone String
+ startDate String
+ endMode String
+ endDate String?
+ durationDays Int?
+ doseCount Int?
+ active Boolean @default(true)
+ occurrences Occurrence[]
+ @@index([userId])
+}
+model Occurrence {
+ id String @id @default(uuid())
+ scheduleId String
+ schedule Schedule @relation(fields:[scheduleId],references:[id])
+ dueAt DateTime @db.Timestamptz
+ localDate String
+ status String @default("planned")
+ intakeId String? @unique
+ intake Intake? @relation(fields:[intakeId],references:[id],onDelete:SetNull)
+ @@unique([scheduleId,localDate])
+ @@index([status,dueAt])
+}
+model Notification {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id])
+ key String @unique
+ kind String
+ title String
+ message String
+ targetId String
+ read Boolean @default(false)
+ createdAt DateTime @default(now()) @db.Timestamptz
+ @@index([userId,createdAt])
+}
